@@ -38,6 +38,40 @@ _opener.addheaders = [("User-Agent", "itchy-sweater/1.0")]
 urllib.request.install_opener(_opener)
 MARKS = ((0.6, 1), (0.85, 2), (1.0, 3))
 MAX_OPEN = 12
+DID = "🧶 I did it, stop itching!"
+SAY = {
+    "start": "🧶 Hello. You are wearing me now. No refunds.\n\nTell me what you promised, and by when:\n\"Send Bob the invoice in 2 hours\"\n\n"
+             "💤 I nap.\n🌵 I wake up on time and itch until you press the button.\n🦌 Do it, and I grow a reindeer.\n"
+             "🧦 Do not, and I knit it across my chest. In capitals. For good.\n\n"
+             "First, what does your clock say? Send it like 14:35. My sleeves cover mine.",
+    "help": "🧣 How to wear me\n\n🪡 Say a promise and a time: \"Call mum tomorrow at 9\"\n🧶 Done? Press the button, or just say so\n"
+            "🕰 A bare time like 14:35 winds my clock to yours\n\n/itches  what I am itching about\n/sweater  look at the state of me\n"
+            "/unravel  pull the thread, delete everything",
+    "clock": "🕰 Tick, tock, purl. My clock is yours now.\n\nSo. What did you promise, and by when?",
+    "empty": "🧣 Nothing itches. Suspicious. Promise me something, with a time on it.",
+    "command": "🪡 I do not know that stitch. I know /itches, /sweater, /help and /unravel. Or just make me a promise.",
+    "voice": "🧤 I have sleeves, not ears. Write it down: what did you promise, and by when?",
+    "sticker": "🧤 Lovely. I am already covered in decorations. A promise, please, with a time on it.",
+    "photo": "🧤 I have buttons for eyes and I cannot see a thing. Write me a promise, with a time on it.",
+    "thing": "🧤 I do not know where to sew that on. Plain words, please: what did you promise, and by when?",
+    "busy": "🧶 You talk faster than I can knit. Give my needles an hour.",
+    "oops": "🧵 I dropped a stitch, and it ran all the way down. Say that again?",
+    "cut?": "✂️ Pull this thread and I come apart: every promise, every reindeer, every disgrace. Nobody can knit it back.",
+    "cut": "🧵 Unravelled. Every promise and every row is gone. I was warm for a moment.\n\nMiss me? Press /start.",
+    "kept": "🧣 Good. I would have caught a cold.",
+}
+MANNERS = [
+    ("setMyName", {"name": "Itchy the Ugly Sweater"}),
+    ("setMyShortDescription", {"short_description": "🧶 An ugly Christmas sweater. I itch until you do what you promised."}),
+    ("setMyDescription", {"description": "🧶 I am an ugly Christmas sweater, and I itch until you do what you promised.\n\nTell me what and by when. "
+                          "I nap, wake up on time and scratch at your conscience.\n\n🦌 Do it, and I grow a reindeer.\n🧦 Do not, and I knit it "
+                          "across my chest. In capitals.\n\nPress Start and stick your head through."}),
+    ("setMyCommands", {"commands": [
+        {"command": "itches", "description": "What I am itching about"},
+        {"command": "sweater", "description": "Look at the state of me"},
+        {"command": "help", "description": "How to wear me"},
+        {"command": "unravel", "description": "Pull the thread, delete everything"}]}),
+]
 
 
 def gateways():
@@ -152,9 +186,12 @@ class Itchy:
         if p["kind"] == "tg" and self.tg:
             night = not 8 <= self.now(p).hour < 23
             if level == 4:
-                self.photo(p, line, night)
+                self.postcard(p, "SHAME!", "🧦 " + line, None, night, "hurt")
             elif level == 3 or not night:
-                self.send(p["key"][3:], line, [[("Scratched it (done)", "ok:%d" % p["id"])]], night)
+                title, mood, mark = {1: ("TICKLE", "itchy", "🪶"), 2: ("ITCHY!", "itchy", "🌵"), 3: ("DO IT!", "furious", "🔥")}[level]
+                self.postcard(p, title, "%s %s\n\n🧶 %s\n🔔 %s" % (
+                    mark, line, p["what"], "Time is up. A little mercy, then the acid yarn." if level == 3 else "Due " + self.when(p, p["due"])),
+                    [[(DID, "ok:%d" % p["id"])]], night, mood)
         return 1
 
     def set_alarm(self):
@@ -191,7 +228,7 @@ class Itchy:
         r = read(self.brain, text, self.now(sw), openp)
         if r["intent"] == "promise":
             if len(openp) >= MAX_OPEN:
-                return "I have twelve itches already. Scratch one first, I am only a sweater.", None, "chat"
+                return "Twelve itches already. Scratch one first, I am only a sweater.", None, "chat"
             t = time.time()
             pid = self.s.x("insert into promise(sweater,what,tag,created,due) values(?,?,?,?,?)", sw["id"], r["what"],
                            knit.label(r["tag"]), t, r["due"].timestamp())
@@ -199,16 +236,16 @@ class Itchy:
             when = self.when(sw, p["due"])
             reply = (r["reply"] or CANNED["promise"][0].format(what=p["what"], when=when))
             if r["guessed"]:
-                reply += " You gave no time, so I picked %s." % when
+                reply += " You gave me no time, so I picked %s myself." % when
             self.alarm = None
             self.set_alarm()
             return reply, p, "promise"
         if r["intent"] == "done":
             if r.get("done_id"):
                 return self.scratch(sw, r["done_id"])[0], None, "done"
-            return "Which one? Press the button under it, I have no hands to point with.", None, "list"
+            return "Which one? Poke its button, I have no fingers to point with.", None, "list"
         if r["intent"] == "list":
-            return ("%d open. Look at me." % len(openp)) if openp else "Nothing itches. Suspicious.", None, "list"
+            return ("%d itching. You can feel every one." % len(openp)) if openp else "Nothing itches. Suspicious.", None, "list"
         return r["reply"] or CANNED["chat"][0], None, "chat"
 
     def scratch(self, sw, pid):
@@ -233,12 +270,12 @@ class Itchy:
             return "itchy"
         return {"kept": "proud", "broken": "hurt"}[last[-1]["status"]] if last else "calm"
 
-    def grid(self, sid, limit=40):
-        return knit.sweater([(r["status"], r["id"], r["tag"]) for r in self.s.rows(sid, limit)], self.mood(sid))
+    def grid(self, sid, limit=40, pupils=True):
+        return knit.sweater([(r["status"], r["id"], r["tag"]) for r in self.s.rows(sid, limit)], self.mood(sid), pupils)
 
     def view(self, sw):
         t = time.time()
-        return {"now": t, "mood": self.mood(sw["id"]), "grid": self.grid(sw["id"], 10),
+        return {"now": t, "mood": self.mood(sw["id"]), "grid": knit.garment(self.grid(sw["id"], 10, False)),
                 "open": [{"id": p["id"], "what": p["what"], "due": p["due"], "created": p["created"], "level": p["level"],
                           "when": self.when(sw, p["due"]), "next": next_event(p)[0], "line": p["last_line"]} for p in self.s.open(sw["id"])],
                 "closed": [{"id": r["id"], "what": r["what"], "status": r["status"], "closed": r["closed"]}
@@ -313,10 +350,15 @@ class Itchy:
             body["reply_markup"] = self.keys(rows)
         return self.call("sendMessage", body)
 
-    def photo(self, sw, caption, quiet=False):
+    def postcard(self, sw, title, caption, rows=None, quiet=False, mood=None):
+        """Every answer that matters arrives on a knitted card. If the card is lost in the post, the words still come."""
         sid = sw.get("sweater") or sw["id"]
-        return self.call("sendPhoto", {"chat_id": sw["key"][3:], "caption": caption[:900],
-                                       "disable_notification": str(quiet).lower()}, {"photo": knit.png(self.grid(sid, 8))})
+        events = [(r["status"], r["id"], r["tag"]) for r in self.s.rows(sid, 6)]
+        body = {"chat_id": sw["key"][3:], "caption": caption[:1000], "disable_notification": str(quiet).lower()}
+        if rows:
+            body["reply_markup"] = json.dumps(self.keys(rows))
+        return (self.call("sendPhoto", body, {"photo": knit.png(knit.card(title, events, mood or self.mood(sid)))})
+                or self.send(sw["key"][3:], caption, rows, quiet))
 
     def telegram(self, up):
         if "update_id" not in up or not self.s.first_time("tg%s" % up["update_id"]):
@@ -325,46 +367,74 @@ class Itchy:
         chat = (cb or {}).get("message", {}).get("chat") or (msg or {}).get("chat")
         if not chat or chat.get("type") != "private":
             return
-        sw = self.s.sweater("tg", "tg:%d" % chat["id"])
-        if cb:
-            m = re.fullmatch(r"ok:(\d{1,12})", cb.get("data") or "")
-            line, ok = self.scratch(sw, int(m[1])) if m else ("Hm?", False)
-            self.call("answerCallbackQuery", {"callback_query_id": cb["id"], "text": "" if ok else line[:190]})
+        try:
+            sw = self.s.sweater("tg", "tg:%d" % chat["id"])
+            if cb:
+                self.pressed(sw, chat["id"], cb)
+            else:
+                self.told(sw, chat["id"], msg)
+        except Exception as e:
+            print("tg:", repr(e)[:200], flush=True)
+            self.send(chat["id"], SAY["oops"])
+
+    def pressed(self, sw, chat, cb):
+        data, line = cb.get("data") or "", ""
+        m = re.fullmatch(r"ok:(\d{1,12})", data)
+        if m:
+            line, ok = self.scratch(sw, int(m[1]))
+            self.call("answerCallbackQuery", {"callback_query_id": cb["id"], "text": "Aaah. That is the spot." if ok else line[:190]})
             if ok:
-                self.photo(sw, line)
+                self.postcard(sw, "GOOD!", "🦌 " + line, mood="proud")
             return
-        text = clean(msg.get("text") or "", 400)
-        cmd = text.split()[0].split("@")[0].lower() if text else ""
-        if cmd == "/start":
-            return self.send(chat["id"], "Hello. You are wearing me now.\n\nTell me something you promised, with a time: "
-                             "\"send Bob the invoice in 2 hours\". I fall asleep, wake up, and itch until you press "
-                             "Scratched it. Keep it and I grow a reindeer. Break it and I knit it into my chest, in capitals."
-                             "\n\nFirst: what time is it where you are? Write it like 14:35, my sleeves cover the clock.")
-        if cmd == "/unravel":
+        self.call("answerCallbackQuery", {"callback_query_id": cb["id"], "text": "Snip." if data == "cut:yes" else "Mmm, warm."})
+        if data == "cut:yes":
             self.s.x("delete from sweater where id=?", sw["id"])
-            return self.send(chat["id"], "Unravelled. Every promise and every row is deleted. I was warm for a moment.")
+            self.alarm = None
+            self.send(chat, SAY["cut"])
+        elif data == "cut:no":
+            self.send(chat, SAY["kept"])
+
+    def told(self, sw, chat, msg):
+        text = clean(msg.get("text") or "", 400)
+        cmd = text.split()[0].split("@")[0].lower() if text.startswith("/") else ""
+        if not text:
+            kind = next((k for k in ("voice", "sticker", "photo") if k in msg), "thing")
+            return self.send(chat, SAY[kind])
+        if cmd == "/start":
+            return self.postcard(sw, "HELLO!", SAY["start"])
+        if cmd == "/unravel":
+            return self.send(chat, SAY["cut?"], [[("✂️ Yes, delete it all", "cut:yes")], [("🧣 No, keep me warm", "cut:no")]])
         if cmd == "/sweater":
-            return self.photo(sw, "This is what your word looks like.")
-        if cmd == "/help" or not text:
-            return self.send(chat["id"], "Say a promise and a time. /sweater shows me, /unravel deletes everything, "
-                             "a bare time like 14:35 sets my clock.")
+            rows = self.s.rows(sw["id"])
+            kept = sum(r["status"] == "kept" for r in rows)
+            return self.postcard(sw, "BEHOLD", "🧶 This is what your word looks like in wool. Kept: %d. Broken: %d.%s" % (
+                kept, len(rows) - kept, "" if rows else " Bare as a sheep in June. Promise me something."))
+        if cmd == "/itches":
+            text = "list"
+        elif cmd == "/help":
+            return self.send(chat, SAY["help"])
+        elif cmd:
+            return self.send(chat, SAY["command"])
         m = re.fullmatch(r"(\d{1,2})[:.](\d{2})\s*(am|pm)?", text.lower())
         if m and int(m[1]) < 24 and int(m[2]) < 60:
-            return self.set_clock(sw, chat["id"], int(m[1]), int(m[2]), m[3])
-        if self.busy("tg:%d" % chat["id"], 30):
-            return self.send(chat["id"], "You talk faster than I can knit. Give me an hour.")
-        line, p, kind = self.say(sw, text)
-        rows = None
+            return self.set_clock(sw, chat, int(m[1]), int(m[2]), m[3])
+        if self.busy("tg:%d" % chat, 30):
+            return self.send(chat, SAY["busy"])
+        line, p, kind = ("", None, "list") if cmd else self.say(sw, text)
         if p:
-            line += "\n\n%s\nDue %s" % (p["what"], self.when(sw, p["due"]))
+            line = "🪡 %s\n\n🧶 %s\n🔔 I itch worst at %s" % (line, p["what"], self.when(sw, p["due"]))
             if not sw.get("tz"):
-                line += " (New York time. Write your own time, like 14:35, and I will set my clock.)"
-            rows = [[("Scratched it (done)", "ok:%d" % p["id"])]]
-        elif kind == "list":
-            rows = [[("Done: " + q["what"][:40], "ok:%d" % q["id"])] for q in self.s.open(sw["id"])]
+                line += "\n\nThat is New York time, where I was yarn. Send me your own clock, like 14:35, and I will wind myself to it."
+            return self.postcard(sw, "SEWN IN", line, [[(DID, "ok:%d" % p["id"])]])
         if kind == "done":
-            return self.photo(sw, line)
-        self.send(chat["id"], line, rows)
+            return self.postcard(sw, "GOOD!", "🦌 " + line, mood="proud")
+        openp = self.s.open(sw["id"])
+        if kind == "list":
+            if not openp:
+                return self.send(chat, SAY["empty"])
+            text = "🧶 Itching right now:\n" + "".join("\n🔔 %s, by %s" % (q["what"], self.when(sw, q["due"])) for q in openp)
+            return self.send(chat, text + "\n\nPoke the one you have done.", [[("🧶 Did it: " + q["what"][:40], "ok:%d" % q["id"])] for q in openp])
+        self.send(chat, "🧣 " + line)
 
     def set_clock(self, sw, chat, h, m, half):
         if half == "pm" and h < 12:
@@ -376,7 +446,7 @@ class Itchy:
         off = round(off / 15) * 15
         off = off - 1440 if off > 840 else off + 1440 if off < -720 else off
         self.s.x("update sweater set tz=? where id=?", "%+d" % off, sw["id"])
-        self.send(chat, "Clock set. Now, what did you promise, and by when?")
+        self.send(chat, SAY["clock"])
 
     # ------------------------------------------------------------ manners
     def busy(self, who, per_hour):
@@ -420,13 +490,28 @@ def load_static():
         if ext in TYPES:
             with open(os.path.join(d, n), "rb") as f:
                 STATIC["/" + n] = (TYPES[ext], f.read())
+    colours = {k: "rgb(%d,%d,%d)" % v for k, v in knit.PALETTE.items()}
     heroes = json.dumps({"wide": knit.hero(True), "narrow": knit.hero(False),
                          "pocket": [knit.pocket("KEYS"), knit.pocket("LINT")],
-                         "palette": {k: "rgb(%d,%d,%d)" % v for k, v in knit.PALETTE.items()}})
+                         "palette": colours})
     kind, page = STATIC["/index.html"]
     page = page.decode().replace("/*KNIT*/", "window.KNIT=%s;" % heroes).replace("{{REPO}}", REPO).replace("{{BOT}}", BOT)
     STATIC["/"] = STATIC["/index.html"] = (kind, page.encode())
-    STATIC["/og.png"] = STATIC["/hero.png"] = ("image/png", knit.png(knit.hero(True)))
+    kind, lost = STATIC["/404.html"]
+    STATIC["/404.html"] = (kind, lost.replace(b"/*KNIT*/", ("window.KNIT={palette:%s};window.HOLE=%s;" % (json.dumps(colours), json.dumps(
+        knit.garment(knit.sweater([("broken", 1, "NOTHING")], "hurt", False))))).encode()))
+    pics = {"hero": (knit.hero(True), None), "og": (knit.poster(), None), "icon": (knit.icon(), None), "avatar": (knit.avatar(), None),
+            "wool": ([["w"]], 0.22), "pink": ([["p"]], 0.3), "acid": ([["a"]], 0.3), "busy": (knit.candy("r", "k"), 0.8),
+            "zig": (knit.zigzag("r", "w", 4), 0.22), "fuse": (knit.zigzag("r", "t", 4), 0.8), "edge-hole": (knit.edge("y", "k"), 0.8),
+            "edge-lit": (knit.edge("p", "k"), 0.8), "edge-say": (knit.edge("k", "p"), 0.5), "edge-bad": (knit.edge("k", "a"), 0.5)}
+    pics.update({"yarn-" + c: ([[c]], None) for c in "kgrtp"})
+    pics.update({"edge-" + c: (knit.edge(c, "w"), 0.6) for c in "rgtp"})
+    pics.update({"button-" + a: (knit.edge("w", a, 2), 0.8) for a in "rgp"})
+    for name, (grid, depth) in pics.items():
+        STATIC["/%s.png" % name] = ("image/png", knit.png(grid, depth))
+    for name, svg in {"lights": knit.lights(), "mitten": knit.mitten(), "pom-w": knit.pompom("w"), "pom-r": knit.pompom("r"),
+                      "pom-p": knit.pompom("p"), "pom-y": knit.pompom("y")}.items():
+        STATIC["/%s.svg" % name] = ("image/svg+xml", svg.encode())
     STATIC["/hero-m.png"] = ("image/png", knit.png(knit.hero(False)))
 
 
@@ -488,18 +573,21 @@ def make_handler(app, hook_secret):
             path = self.path.split("?")[0]
             if path in STATIC:
                 kind, body = STATIC[path]
-                return self.out(200, body, kind, cache="public, max-age=%d" % (300 if path == "/" else 86400))
+                return self.out(200, body, kind, cache="public, max-age=%d" % (86400 if path.endswith((".png", ".woff2", ".svg")) else 300))
             if path == "/api/me":
                 sw, _ = self.wearer()
                 return self.out(200, app.view(sw) if sw else {"now": time.time(), "mood": "calm",
-                                                              "grid": knit.sweater([]), "open": [], "closed": []})
+                                                              "grid": knit.garment(knit.sweater([], pupils=False)), "open": [], "closed": []})
             if path == "/api/house":
                 return self.out(200, dict(app.view(app.s.sweater("house", "house", "America/Toronto")), sleep=app.sleep()))
             if path == "/tick":
                 # Only the alarm clock inside the Sprite calls this. From outside it is just a health check.
                 inside = self.client_address[0] in ("127.0.0.1", "::1") and self.headers.get("Host", "").startswith("localhost")
                 return self.out(200, {"ok": True, "did": app.tick() if inside else 0})
-            self.out(404, {"error": "dropped stitch"})
+            if "text/html" in self.headers.get("Accept", ""):
+                kind, body = STATIC["/404.html"]
+                return self.out(404, body, kind)
+            self.out(404, {"error": "There is a hole in the wool here. Nothing else."})
 
         def do_POST(self):
             self.doorbell()
@@ -509,18 +597,18 @@ def make_handler(app, hook_secret):
                 n = -1
             if not 0 <= n <= 65536:
                 self.close_connection = True
-                return self.out(413, {"error": "too much yarn"})
+                return self.out(413, {"error": "That is too much yarn at once. Shorter, please."})
             raw, path = self.rfile.read(n), self.path.split("?")[0]
             if not self.headers.get("Content-Type", "").startswith("application/json"):
-                return self.out(415, {"error": "JSON only"})
+                return self.out(415, {"error": "I only knit with JSON."})
             try:
                 body = json.loads(raw or b"{}")
                 assert isinstance(body, dict)
             except Exception:
-                return self.out(400, {"error": "tangled"})
+                return self.out(400, {"error": "That arrived in a tangle. Pull again."})
             if path == "/tg":
                 if not hmac.compare_digest(self.headers.get("X-Telegram-Bot-Api-Secret-Token", ""), hook_secret):
-                    return self.out(403, {"error": "no"})
+                    return self.out(403, {"error": "Not your sleeve."})
                 try:
                     app.telegram(body)
                 except Exception as e:
@@ -533,7 +621,7 @@ def make_handler(app, hook_secret):
                 if not text:
                     return self.out(400, {"error": "Say something. I am a sweater, not a mind reader."})
                 if app.busy(self.ip(), 40):
-                    return self.out(429, {"error": "You talk faster than I can knit. Try again in an hour."})
+                    return self.out(429, {"error": "You talk faster than I can knit. Give my needles an hour."})
                 sw, fresh = self.wearer(True)
                 tz = str(body.get("tz", ""))[:64]
                 if tz and tz != sw.get("tz") and re.fullmatch(r"[A-Za-z_]+(/[A-Za-z0-9_+-]+){0,2}", tz):
@@ -552,7 +640,7 @@ def make_handler(app, hook_secret):
             if path == "/api/unravel" and sw:
                 app.s.x("delete from sweater where id=?", sw["id"])
                 return self.out(200, {"ok": True})
-            self.out(404, {"error": "dropped stitch"})
+            self.out(404, {"error": "There is a hole in the wool here. Nothing else."})
 
     return H
 
@@ -585,6 +673,9 @@ def main():
                                     "max_connections": 5})
         if r and r.get("ok"):
             app.s.put("hook", url)
+    manners = hashlib.sha256(json.dumps(MANNERS).encode()).hexdigest()
+    if app.tg and app.s.get("manners") != manners and all((app.call(m, b) or {}).get("ok") for m, b in MANNERS):
+        app.s.put("manners", manners)
     threading.Thread(target=app.beat, daemon=True).start()
     print("itchy on", PORT, "| connectors:", ", ".join(app.gw) or "none", flush=True)
     srv = ThreadingHTTPServer(("0.0.0.0", PORT), make_handler(app, secret))

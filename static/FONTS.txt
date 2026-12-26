@@ -1,3 +1,0 @@
-sofia.woff2 and sofia-xc.woff2 are latin subsets of Sofia Sans and Sofia Sans Extra Condensed
-by Lettersoup, https://github.com/lettersoup/Sofia-Sans, under the SIL Open Font License 1.1
-(https://openfontlicense.org). They are not covered by the MIT license of this repository.

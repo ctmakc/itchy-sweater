@@ -1,6 +1,7 @@
 "use strict";
 const $ = s => document.querySelector(s), still = matchMedia("(prefers-reduced-motion:reduce)").matches;
-const {palette, wide, narrow, pocket} = window.KNIT;
+const {palette, wide, narrow, pocket} = window.KNIT || {};
+const EYES = [[24, 9], [43, 9]];
 const mix = (rgb, k, add = 0) => "rgb(" + rgb.match(/\d+/g).map(v => Math.min(255, Math.round(v * k + add))).join() + ")";
 
 /* ---------- one stitch, drawn once per yarn and size ---------- */
@@ -62,27 +63,9 @@ class Cloth {
   }
 }
 
-/* the server knits the body, sleeves and collar are sewn on here */
-const ARM = 13, W = 48;
-function garment(body) {
-  const out = [], len = 74, H = Math.max(body.length, len);
-  body = body.map((r, y) => { r = [...r]; if (y === 11 || y === 12) for (const x of [14, 15, 33, 34]) if (r[x] === "k") r[x] = "w"; return r.join(""); });
-  for (let y = 0; y < H; y++) {
-    const arm = d => { const top = 2 + d * .75; if (y < top || y > len - 1 || (y > 26 && d < 1)) return " ";
-      if (y > len - 7) return d % 3 ? "d" : "r"; const k = (y - Math.floor(top)) % 12;
-      if (k < 3) return k === [0, 1, 2, 1][d % 4] ? "y" : "r"; return "g"; };
-    let l = "", r = ""; for (let d = ARM - 1; d >= 0; d--) l += arm(d); for (let d = 0; d < ARM; d++) r += arm(d);
-    let b = y < body.length ? body[y] : " ".repeat(W);
-    if (y < 3) { const cut = 9 - y * 2; b = b.slice(0, 24 - cut) + " ".repeat(cut * 2) + b.slice(24 + cut); }
-    out.push(l + b + r);
-  }
-  return out;
-}
-const EYES = [[ARM + 11, 9], [ARM + 30, 9]];
-
-/* ---------- fabric behind the labels ---------- */
-for (const [sel, c] of [[".try", "k"], [".rules", "g"], [".house", "r"], [".pocket", "t"], ["footer", "k"]]) $(sel).style.backgroundImage = `url(${tile(c, 10, 8).toDataURL()})`;
-
+/* ---------- the page nobody knitted ---------- */
+if (window.HOLE) { const c = new Cloth($("#hole"), 10, 8); c.eyes = EYES; c.set(window.HOLE, true); }
+else {
 /* ---------- state ---------- */
 let me = null, skew = 0, sound = true, asked = false, timer = 0, tries = 0;
 const hero = new Cloth($("#hero"), 10, 8), mine = new Cloth($("#mine"), 10, 8), house = new Cloth($("#house"), 10, 8);
@@ -93,13 +76,15 @@ const paintHero = a => hero.set(narrowMq.matches ? narrow : wide, a);
 paintHero(true); narrowMq.addEventListener("change", () => paintHero(false));
 
 async function api(path, body) {
-  const r = await fetch(path, body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {});
-  const j = await r.json().catch(() => ({error: "I dropped a stitch. Try again."}));
-  if (!r.ok) throw new Error(j.error || "I dropped a stitch. Try again.");
+  let r;
+  try { r = await fetch(path, body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {}); }
+  catch (e) { throw new Error("The yarn between us snapped. Check your internet, then pull again."); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "I dropped a stitch, and it ran. Give me another tug.");
   return j;
 }
-function speak(line) {
-  const s = $("#speech"); s.textContent = line; s.hidden = !line; s.classList.remove("in"); void s.offsetWidth; s.classList.add("in");
+function speak(line, bad) {
+  const s = $("#speech"); s.textContent = line; s.hidden = !line; s.classList.toggle("bad", !!bad); s.classList.remove("in"); void s.offsetWidth; s.classList.add("in");
   if (!line || !sound || !asked || !("speechSynthesis" in window)) return;
   const u = new SpeechSynthesisUtterance(line); u.lang = "en-GB"; u.pitch = 1.5; u.rate = 1.04;
   speechSynthesis.cancel(); speechSynthesis.speak(u);
@@ -117,19 +102,21 @@ const left = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 360
 function show(v, first) {
   skew = v.now - Date.now() / 1000;
   const before = me; me = v;
-  mine.set(garment(v.grid), first || !before || before.grid.length !== v.grid.length);
+  mine.set(v.grid, first || !before || before.grid.length !== v.grid.length);
   const kept = v.closed.filter(c => c.status === "kept").length, bad = v.closed.length - kept;
-  $("#tally").textContent = v.closed.length ? `Yours. ${kept} kept, ${bad} broken.` : v.open.length ? "Yours. Already prickly." : "Yours. No rows yet.";
-  const ul = $("#itches"); ul.replaceChildren(...v.open.map(p => {
+  $("#tally").textContent = v.closed.length ? `Yours: ${kept} kept, ${bad} broken` : v.open.length ? "Yours, and already prickly" : "Yours, bare as a sheep in June";
+  const ul = $("#itches"); $("#mine").setAttribute("aria-label", `Your sweater: ${kept} promises kept, ${bad} broken`);
+  if (!v.open.length) { const li = document.createElement("li"); li.className = "none"; li.textContent = v.closed.length ? "Nothing itches. Enjoy it, it never lasts." : "Nothing itches yet. Suspicious. Try the hole above."; ul.replaceChildren(li); }
+  else ul.replaceChildren(...v.open.map(p => {
     const li = document.createElement("li"), b = document.createElement("b"), s = document.createElement("span"), k = document.createElement("button");
-    b.textContent = p.what; k.textContent = "I did it"; k.setAttribute("aria-label", "I did it: " + p.what); k.onclick = () => scratch(p.id, k);
-    li.dataset.l = p.level; li.dataset.id = p.id; li.append(b, s, k); return li; }));
+    b.textContent = p.what; k.className = "yarn"; k.textContent = "I did it!"; k.setAttribute("aria-label", "I did it! " + p.what); k.onclick = () => scratch(p.id, k);
+    li.dataset.l = p.level; li.dataset.id = p.id; li.append(b, s, k, document.createElement("i")); return li; }));
   count(); plan();
 }
 function count() {
   if (!me) return; let worst = 0; const t = now();
   for (const p of me.open) { const part = (t - p.created) / (p.due - p.created); worst = Math.max(worst, part);
-    const s = document.querySelector(`#itches [data-id="${p.id}"] span`); if (s) s.textContent = t < p.due ? `Due ${p.when}, ${left(p.due - t)}` : "Past due. Last chance, I am holding the acid yarn."; }
+    const s = document.querySelector(`#itches [data-id="${p.id}"] span`); if (s) { s.textContent = t < p.due ? `Due ${p.when}. ${left(p.due - t)}.` : "Overdue! I am holding the acid yarn."; s.parentNode.style.setProperty("--left", Math.max(0, 100 - part * 100) + "%"); } }
   const was = mine.itch; mine.itch = worst < .5 ? 0 : Math.min(1.15, (worst - .5) * 1.9); if (mine.itch > .02 && was <= .02) mine.wake();
 }
 setInterval(count, 1000);
@@ -144,7 +131,7 @@ async function look() {
   try { const v = await api("/api/me"), moved = v.open.map(p => p.id + ":" + p.level).join() !== old.open.map(p => p.id + ":" + p.level).join();
     show(v);
     if (moved) { tries = 0; const up = v.open.find(p => { const o = old.open.find(q => q.id === p.id); return o && o.level < p.level; }), dead = old.open.find(o => !v.open.some(p => p.id === o.id));
-      rasp(); if (up && up.line) speak(up.line); else if (dead) speak(`"${dead.what}". Broken. It is on my chest now, and it stays.`); }
+      rasp(); if (up && up.line) speak(up.line); else if (dead) speak(`"${dead.what}". Broken. It is on my chest now, and it stays.`, true); }
     else if (tries++ < 4) plan(true);
   } catch (e) { plan(true); }
 }
@@ -152,36 +139,38 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && me
 
 $("#say").onsubmit = async e => {
   e.preventDefault(); const i = $("#promise"), b = $("#say button"); asked = true;
-  const text = i.value.trim() || i.placeholder; b.disabled = true; b.textContent = "Knitting";
+  const text = i.value.trim() || i.placeholder; i.value = text; b.disabled = true; b.textContent = "Knitting";
   try { const v = await api("/api/say", {text, tz: Intl.DateTimeFormat().resolvedOptions().timeZone}); i.value = ""; rasp(); show(v); speak(v.reply); }
-  catch (x) { speak(x.message); } finally { b.disabled = false; b.textContent = "Sew it in"; }
+  catch (x) { speak(x.message, true); } finally { b.disabled = false; b.textContent = "Sew it in"; $("#speech").scrollIntoView({block: "nearest", behavior: still ? "auto" : "smooth"}); }
 };
-async function scratch(id, b) { asked = true; b.disabled = true; try { const v = await api("/api/scratch", {id}); rasp(); show(v); speak(v.reply); } catch (x) { speak(x.message); b.disabled = false; } }
-$("#mute").onclick = e => { sound = !sound; e.target.setAttribute("aria-pressed", !sound); e.target.textContent = sound ? "Stop talking out loud" : "Talk out loud again"; if (!sound && "speechSynthesis" in window) speechSynthesis.cancel(); };
+async function scratch(id, b) { asked = true; b.disabled = true; b.textContent = "Ooh"; try { const v = await api("/api/scratch", {id}); rasp(); show(v); speak(v.reply); } catch (x) { speak(x.message, true); b.disabled = false; b.textContent = "I did it!"; } }
+$("#mute").onclick = e => { sound = !sound; e.target.setAttribute("aria-pressed", !sound); e.target.textContent = sound ? "Hush, sweater" : "Speak, sweater"; if (!sound && "speechSynthesis" in window) speechSynthesis.cancel(); };
 let sure = 0;
-$("#unravel").onclick = async e => { if (!sure) { sure = 1; e.target.textContent = "Press again and every row is gone"; return; }
-  sure = 0; try { await api("/api/unravel", {}); } catch (x) {} e.target.textContent = "Unravelled"; speak(""); show(await api("/api/me"), true); };
+$("#unravel").onclick = async e => { if (!sure) { sure = 1; e.target.textContent = "Sure? Pull again"; return; }
+  sure = 0; try { await api("/api/unravel", {}); } catch (x) {} e.target.textContent = "Just a heap of yarn now"; speak("All gone. Every row, every promise. I was warm for a moment."); show(await api("/api/me"), true); };
 
 /* ---------- the builder ---------- */
 const span = s => s > 86400 ? (s / 86400).toFixed(1) + " days" : s > 3600 ? (s / 3600).toFixed(1) + " hours" : Math.round(s / 60) + " min";
 async function loadHouse() {
-  const h = await api("/api/house"); house.set(garment(h.grid), true);
+  const h = await api("/api/house"); house.set(h.grid, true);
   const row = (what, word, cls) => { const li = document.createElement("li"), a = document.createElement("span"), b = document.createElement("span"); a.textContent = what; b.textContent = word; li.className = cls; li.append(a, b); return li; };
-  $("#ledger").replaceChildren(...h.open.map(p => row(p.what, "due " + p.when, "open")), ...h.closed.slice().reverse().map(p => row(p.what, p.status === "kept" ? "kept" : "broken", p.status)));
+  $("#ledger").replaceChildren(...h.open.map(p => row(p.what, "itches " + p.when, "open")), ...h.closed.slice().reverse().map(p => row(p.what, p.status === "kept" ? "kept" : "broken", p.status)));
+  const k = h.closed.filter(c => c.status === "kept").length; $("#housetally").textContent = `My builder's: ${k} kept, ${h.closed.length - k} broken`;
   const z = h.sleep, tot = z.asleep + z.awake; $("#sleepline").textContent = `Asleep ${Math.round(100 * z.asleep / tot)}% of my life`;
-  $("#sleepnote").textContent = `Pink is awake, green is asleep, dark is before I was born. ${z.naps} ${z.naps === 1 ? "nap" : "naps"}, the longest ${span(z.longest)}. Measured by my own heartbeat, one a second.`;
+  $("#sleepnote").textContent = `Pink is awake, green is asleep, dark is before I was knitted. ${z.naps ? `${z.naps} ${z.naps === 1 ? "nap" : "naps"}, the longest ${span(z.longest)}.` : "No naps yet, I am too excited."} I count my own heartbeats, one a second.`;
   const N = 72, bar = [...Array(N)].map((_, i) => { const a = i / N, b = (i + 1) / N; if (b < z.day_from) return "k";
     const nap = z.day.reduce((s, d) => s + Math.max(0, Math.min(b, d[1]) - Math.max(a, d[0])), 0) * N; return nap > .5 ? "g" : "p"; }).join("");
   new Cloth($("#sleep"), 10, 8).set([bar, bar, bar, bar, bar], false);
 }
 $("#heist").onclick = async e => {
-  const b = e.target, dl = $("#loot"); b.disabled = true; b.textContent = "Rummaging";
+  const b = e.target, dl = $("#loot"); b.disabled = true; b.textContent = "Hands in my wool";
   try { const h = await api("/api/heist", {}); dl.hidden = false; dl.replaceChildren(...[
-      ["Environment variables searched", h.env_vars], ["Keys found in them", h.env_keys], ["Files searched", h.files], ["Keys found in them", h.file_keys],
-      ["Asking the model directly", [401, 403].includes(h.direct) ? h.direct + ", go away" : h.direct ?? "no answer"], ["Asking through the Sprite gateway", h.through_gateway === 200 ? "200, come in" : h.through_gateway ?? "no answer"],
+      ["Linings turned out (environment variables)", h.env_vars], ["Keys in there", h.env_keys || "none"], ["Seams felt (files)", h.files], ["Keys in there", h.file_keys || "none"],
+      ["Knocking on the model's front door", [401, 403].includes(h.direct) ? h.direct + ", go away" : h.direct ?? "silence"], ["Going through the Sprite gateway", h.through_gateway === 200 ? "200, come in" : h.through_gateway ?? "silence"],
     ].map(([k, v]) => { const d = document.createElement("div"), t = document.createElement("dt"), x = document.createElement("dd"); t.textContent = k; x.textContent = v; d.append(t, x); return d; }));
-    b.textContent = "Search again"; if (!h.env_keys && !h.file_keys) patch.set(pocket[1], true); rasp(); } catch (x) { b.textContent = "Search the sweater"; } b.disabled = false;
+    b.textContent = "Frisk me again"; if (!h.env_keys && !h.file_keys) patch.set(pocket[1], true); rasp(); } catch (x) { b.textContent = "It tickled. Try again"; } b.disabled = false;
 };
 new IntersectionObserver(e => $("#stick").classList.toggle("on", !e[0].isIntersecting && scrollY > 300)).observe($("#say"));
-new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); loadHouse().catch(() => {}); } }, {rootMargin: "600px"}).observe($(".house"));
-api("/api/me").then(v => show(v, true)).catch(() => {});
+new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); loadHouse().catch(() => { $("#housetally").textContent = "Stuck in the wash. Come back later"; $("#sleepline").textContent = "I lost count of the sheep"; $("#ledger").replaceChildren(); }); } }, {rootMargin: "600px"}).observe($(".house"));
+api("/api/me").then(v => show(v, true)).catch(x => { $("#tally").textContent = "Your yarn is in a knot"; speak(x.message, true); });
+}

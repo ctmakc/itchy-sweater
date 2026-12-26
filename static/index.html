@@ -4,78 +4,89 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Itchy, the ugly sweater that itches until you keep your promise</title>
-<meta name="description" content="Tell an ugly Christmas sweater what you promised and by when. It sleeps, wakes up on time and itches until you do it. Keep your word and it grows a reindeer.">
+<meta name="description" content="I am an ugly Christmas sweater. Tell me what you promised and by when. I sleep, I wake up on time and I itch until you do it. Keep your word and I grow a reindeer.">
 <meta property="og:title" content="I itch till you do it">
-<meta property="og:description" content="An ugly sweater with a memory, an alarm clock and no pockets.">
+<meta property="og:description" content="An ugly sweater with a long memory, an alarm clock and no pockets worth picking.">
 <meta property="og:image" content="https://itchy-cajux.sprites.app/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="632">
+<meta property="og:image:alt" content="A knitted green sweater with worried eyes and the words: I itch till you do it">
+<meta property="og:url" content="https://itchy-cajux.sprites.app/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#241228">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%23c41c30' d='M5 2h6l4 3-2 4-1-1v6H4V8L3 9 1 5z'/><path fill='%23fff' d='M5 7h2v2H5zm4 0h2v2H9z'/></svg>">
-<link rel="preload" href="/sofia-xc.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" type="image/png" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png">
+<link rel="preload" href="/itchy-knit.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/itchy-thread.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<a class="skip" href="#say">Skip to the promise box</a>
+<a class="skip" href="#say">Skip the trimmings, go to the collar</a>
 <main>
 <header class="hero" id="top">
   <h1><span class="sr">I itch till you do it, says the ugly sweater that keeps your promises</span><picture><source media="(max-width:760px)" srcset="/hero-m.png"><img src="/hero.png" width="1960" height="608" alt="" fetchpriority="high"></picture><canvas id="hero" aria-hidden="true"></canvas></h1>
+  <div class="lights" aria-hidden="true"></div>
 </header>
 
 <section class="try">
   <div class="left">
-    <form class="tag" id="say">
+    <form class="patch pommed" id="say" novalidate>
       <label for="promise">What did you promise, and by when?</label>
-      <div class="field"><input id="promise" name="promise" maxlength="240" autocomplete="off" enterkeyhint="send" placeholder="Call mum in 2 minutes"><button>Sew it in</button></div>
-      <p class="hint" id="hint">I am an ugly sweater. I go to sleep, wake up on time and itch until you have done it.</p>
+      <div class="field"><input id="promise" name="promise" maxlength="240" autocomplete="off" enterkeyhint="send" placeholder="Call mum in 2 minutes"><button class="yarn">Sew it in</button></div>
+      <p class="hint">I am an ugly sweater. I nap, wake up on time and itch until you have done it.</p>
     </form>
+    <noscript><p class="speech">My stitches are JavaScript. Without it I am just a rag. Try my <a href="https://t.me/{{BOT}}">Telegram sleeve</a>.</p></noscript>
     <p class="speech" id="speech" role="status" aria-live="polite" hidden></p>
-    <ul class="itches" id="itches"></ul>
+    <ul class="itches" id="itches" aria-label="Things that itch"></ul>
   </div>
   <figure class="wear">
     <canvas id="mine" role="img" aria-label="Your sweater"></canvas>
-    <figcaption id="tally">Yours. No rows yet.</figcaption>
+    <figcaption id="tally">Untangling your yarn</figcaption>
   </figure>
 </section>
 
 <section class="rules">
-  <div class="tag wide">
-    <h2>How I am worn</h2>
+  <div class="lights" aria-hidden="true"></div>
+  <div class="patch wide">
+    <h2>How to wear me</h2>
     <dl>
-      <div><dt>You promise</dt><dd>In your own words, with a time. I remember it on my own disk, so closing the tab does not help you.</dd></div>
-      <div><dt>I itch</dt><dd>Softly at first, then badly. In <a href="https://t.me/{{BOT}}">Telegram</a> I wake up by myself and find you.</dd></div>
-      <div><dt>You do it</dt><dd>I knit a handsome row: a reindeer, a robin, a gnome with opinions.</dd></div>
-      <div><dt>You do not</dt><dd>I knit it across my chest in acid yellow and capitals. That row never comes off.</dd></div>
+      <div><dt>You promise</dt><dd>In your own words, with a time. I keep it in my own wool. Closing the tab will not save you.</dd></div>
+      <div><dt>I itch</dt><dd>A tickle first, then a rash. In Telegram I wake up all by myself and come for you.</dd></div>
+      <div><dt>You do it</dt><dd>I grow a handsome row. A reindeer, a robin, a gnome with opinions.</dd></div>
+      <div><dt>You do not</dt><dd>I knit it across my chest in acid yellow, in capitals. It never comes off.</dd></div>
     </dl>
+    <a class="yarn green" href="https://t.me/{{BOT}}">Wear me in Telegram</a>
   </div>
 </section>
 
 <section class="house">
-  <figure class="wear"><canvas id="house" role="img" aria-label="The builder's sweater"></canvas></figure>
-  <div class="tag">
+  <figure class="wear"><canvas id="house" role="img" aria-label="My builder's sweater"></canvas><figcaption id="housetally">Fetching the other sweater</figcaption></figure>
+  <div class="patch green pommed">
     <h2>My builder has to wear me too</h2>
-    <p>These are the real promises made while building me for Hack-mas. The builder cannot take this off either.</p>
-    <ul class="ledger" id="ledger"></ul>
+    <p>Real promises, made while knitting me for Hack-mas. No, the builder cannot take me off either.</p>
+    <ul class="ledger" id="ledger"><li><span>Turning the collar inside out</span></li></ul>
     <h3 id="sleepline">Counting sheep</h3>
-    <canvas id="sleep" role="img" aria-label="Last 24 hours: asleep or awake"></canvas>
-    <p class="hint" id="sleepnote">Pink is awake, green is asleep. Measured by my own heartbeat, one a second.</p>
+    <canvas id="sleep" role="img" aria-label="My last 24 hours, asleep or awake"></canvas>
+    <p class="hint" id="sleepnote">Pink is awake, green is asleep. I count my own heartbeats, one a second.</p>
   </div>
 </section>
 
 <section class="pocket">
   <canvas id="patch" role="img" aria-label="A knitted pocket"></canvas>
-  <div class="tag">
+  <div class="patch pink">
     <h2>Pick my pocket</h2>
-    <p>I talk to a language model and to Telegram, and both need secret keys. Search me for them. This runs a real search of the computer I live in.</p>
-    <button id="heist">Search the sweater</button>
-    <dl class="loot" id="loot" hidden></dl>
+    <p>I whisper to a language model and to Telegram. Both want secret keys. Go on, frisk me: this really searches the computer I live in.</p>
+    <button class="yarn" id="heist">Frisk me for keys</button>
+    <dl class="loot" id="loot" aria-live="polite" hidden></dl>
   </div>
 </section>
 </main>
 
 <footer>
-  <div class="tag care">
-    <p>100% <a href="https://sprites.dev">Fly.io Sprite</a>. Do not tumble dry. <a href="{{REPO}}">Knitting pattern on GitHub</a>, MIT.</p>
-    <p>No account, no analytics. One cookie knows which sweater is yours. <button class="plain" id="unravel">Unravel mine and delete everything</button> <button class="plain" id="mute" aria-pressed="false">Stop talking out loud</button></p>
+  <div class="lights" aria-hidden="true"></div>
+  <div class="patch wide care">
+    <h2>Care label</h2>
+    <p>100% <a href="https://sprites.dev">Fly.io Sprite</a>. Do not tumble dry. The <a href="{{REPO}}">knitting pattern</a> is on GitHub, MIT, steal it.</p>
+    <p>I ask for no name and I tell nobody. One cookie crumb in the wool tells me which sweater is yours.</p>
+    <p class="row"><button class="yarn green" id="mute" aria-pressed="false">Hush, sweater</button> <button class="yarn dark" id="unravel">Unravel: delete it all</button></p>
   </div>
 </footer>
 <a class="stick" id="stick" href="#say">Book an itch</a>
