@@ -67,6 +67,7 @@ class Life(unittest.TestCase):
         self.shift(p["id"], 1200)
         self.a.tick()
         self.assertEqual(self.level(p["id"])["status"], "broken")
+        self.assertEqual(self.a.mood(self.w["id"]), "hurt")
         self.assertIn("too late", self.a.scratch(self.w, p["id"])[0].lower())
         self.assertIn("a" * 10, "".join(self.a.grid(self.w["id"])))
 
@@ -135,7 +136,8 @@ class Wool(unittest.TestCase):
 
     def test_label(self):
         self.assertEqual(knit.label("Привіт"), "OOPS")
-        self.assertLessEqual(len(knit.label("send Bob the invoice")), 11)
+        self.assertEqual(knit.label("send Bob's invoice"), "SEND BOBS")
+        self.assertEqual(knit.label("incomprehensibilities"), "INCOMPREHEN")
 
 
 class Web(unittest.TestCase):

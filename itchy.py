@@ -72,6 +72,7 @@ class Itchy:
         self.tg = self.gw.get("telegram")
         self.lock, self.door, self.alarm = threading.Lock(), threading.Lock(), None
         self._hits = {}
+        self.woke = 0
         self.started = time.time()
         if not self.s.get("first_beat"):
             self.s.put("first_beat", time.time())
@@ -106,6 +107,7 @@ class Itchy:
             if t - last > 5:
                 self.s.x("insert or ignore into nap values(?,?,?)", last, t, "suspend")
                 print("woke after %.0f s" % (t - last), flush=True)
+                self.woke = t
             last = t
             if t - saved > 10:
                 self.s.put("beat", t)
@@ -141,11 +143,11 @@ class Itchy:
         if level == 4:
             if not self.s.close(p["id"], "broken"):
                 return 0
-            line = self.brain.line("broken", p["what"])
+            line = self.brain.line("broken", p["what"], last=p["last_line"])
         else:
             if not self.s.x("update promise set level=? where id=? and status='open' and level<?", level, p["id"], level):
                 return 0
-            line = self.brain.line(level, p["what"])
+            line = self.brain.line(level, p["what"], last=p["last_line"])
         self.s.x("update promise set last_line=? where id=?", line, p["id"])
         if p["kind"] == "tg" and self.tg:
             night = not 8 <= self.now(p).hour < 23
@@ -229,7 +231,7 @@ class Itchy:
             return "furious"
         if lv and max(lv) >= 1:
             return "itchy"
-        return "proud" if last and last[-1]["status"] == "kept" else "calm"
+        return {"kept": "proud", "broken": "hurt"}[last[-1]["status"]] if last else "calm"
 
     def grid(self, sid, limit=40):
         return knit.sweater([(r["status"], r["id"], r["tag"]) for r in self.s.rows(sid, limit)], self.mood(sid))
@@ -473,10 +475,16 @@ def make_handler(app, hook_secret):
             return (self.headers.get("Fly-Client-IP") or self.headers.get("X-Forwarded-For", "").split(",")[0]
                     or self.client_address[0]).strip()[:60]
 
+        def doorbell(self):
+            """Who woke me? The first callers after a nap go to the log, without addresses."""
+            if time.time() - app.woke < 4:
+                print("rang:", self.command, self.path.split("?")[0][:60], "|", self.headers.get("User-Agent", "")[:90], flush=True)
+
         def do_HEAD(self):
             self.do_GET()
 
         def do_GET(self):
+            self.doorbell()
             path = self.path.split("?")[0]
             if path in STATIC:
                 kind, body = STATIC[path]
@@ -494,6 +502,7 @@ def make_handler(app, hook_secret):
             self.out(404, {"error": "dropped stitch"})
 
         def do_POST(self):
+            self.doorbell()
             try:
                 n = int(self.headers.get("Content-Length") or 0)
             except ValueError:

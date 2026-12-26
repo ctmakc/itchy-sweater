@@ -102,8 +102,12 @@ def zigzag(yarn, base, width=W):
 
 def label(s):
     """What fits across the chest: eleven letters, no surprises."""
-    s = "".join(c for c in s.upper() if c in FONT3).strip()
-    return " ".join(s.split())[:11].strip() or "OOPS"
+    words, out = "".join(c for c in s.upper() if c in FONT3).split(), ""
+    for w in words:
+        if out and len(out) + 1 + len(w) > 11:
+            break
+        out = (out + " " + w).strip()[:11]
+    return out or "OOPS"
 
 
 def kept_band(seed):
@@ -132,6 +136,7 @@ FACES = {  # eyes are 7x7 blobs, the page puts moving pupils on top
     "calm": ["......................", "...rr............rr...", "....rrrrrrrrrrrrrr...."],
     "itchy": ["...rr..rr..rr..rr.....", "..r..rr..rr..rr..rr...", "......................"],
     "furious": ["....rrrrrrrrrrrrrr....", "...rwwkwwkwwkwwkwwr...", "....rrrrrrrrrrrrrr...."],
+    "hurt": ["....rrrrrrrrrrrrrr....", "...rr............rr...", "..rr..............rr.."],
     "proud": ["..rrrrrrrrrrrrrrrrrr..", "...rwwwwwwwwwwwwwwr...", ".....rrrrrrrrrrrr....."],
 }
 
@@ -171,7 +176,7 @@ def sweater(events, mood="calm"):
 def hero(wide):
     """The headline is knitted too."""
     if wide:
-        cols, lines, scale, x0 = 172, ["I ITCH", "TILL YOU", "DO IT"], 2, 5
+        cols, lines, scale, x0 = 196, ["I ITCH", "TILL YOU", "DO IT"], 2, 5
     else:
         cols, lines, scale, x0 = 46, ["I ITCH", "TILL", "YOU", "DO IT"], 1, 3
     rows = [["k" if x % 3 else "r" for x in range(cols)] for _ in range(3)] + zigzag("p", "k", cols)

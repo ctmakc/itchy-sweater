@@ -10,7 +10,8 @@ ul{list-style:none}
 a{color:inherit;text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-color:var(--regret)}
 canvas{display:block}
 :focus-visible{outline:3px solid var(--regret);outline-offset:3px}
-.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;z-index:9;background:var(--satin);padding:8px 12px}
+.skip{position:absolute;left:-999px;background:var(--satin);padding:8px 12px}.skip:focus{left:8px;top:8px;z-index:9}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);line-height:1}
 .hero{background:var(--plum)}
 .hero h1{position:relative;line-height:0;overflow:hidden}
 .hero img{width:100%;height:auto;display:block}
@@ -23,7 +24,7 @@ background:linear-gradient(var(--santa),var(--santa)) 0 0/3px 14px no-repeat,lin
 .tag::before{top:-7px}.tag::after{bottom:-7px}
 h2,.tag label{font:800 clamp(34px,4vw,54px)/1 SofiaXC,Impact,sans-serif;letter-spacing:-.01em;text-wrap:balance;display:block}
 h3{font:800 28px/1.1 SofiaXC,Impact,sans-serif;margin-top:28px}
-.try{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:48px;padding-top:36px;padding-bottom:72px;align-items:start}
+.try{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:48px;padding-top:30px;padding-bottom:72px;align-items:start}
 .try .wear{margin-top:clamp(-480px,-26vw,-220px);z-index:2}
 .wear canvas{width:100%;max-width:460px;height:auto;margin:0 auto;cursor:grab;touch-action:pan-y}
 .wear figcaption{width:fit-content;margin:14px auto 0;background:var(--satin);padding:4px 12px;font-weight:600;font-size:16px}
@@ -35,7 +36,7 @@ button{font:800 22px/1 SofiaXC,Impact,sans-serif;background:var(--santa);color:#
 button:hover{background:var(--plum)}button:active{transform:translateY(2px)}
 button[disabled]{background:var(--thread);cursor:progress}
 .hint{margin-top:14px;color:var(--thread);font-size:16px}
-.speech{margin-top:26px;max-width:680px;background:var(--regret);color:var(--plum);font:700 24px/1.25 Sofia,Arial,sans-serif;padding:16px 22px;text-wrap:pretty;overflow-wrap:anywhere}
+.speech{margin-top:20px;max-width:680px;background:var(--regret);color:var(--plum);font:700 24px/1.25 Sofia,Arial,sans-serif;padding:16px 22px;text-wrap:pretty;overflow-wrap:anywhere}
 .speech.in{animation:sew .5s var(--out)}
 @keyframes sew{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 .itches{margin-top:18px;max-width:680px;display:grid;gap:12px}
