@@ -68,8 +68,8 @@ if (window.HOLE) { const c = new Cloth($("#hole"), 10, 8); c.eyes = EYES; c.set(
 else {
 /* ---------- state ---------- */
 let me = null, skew = 0, sound = true, asked = false, timer = 0, tries = 0;
-const hero = new Cloth($("#hero"), 10, 8), mine = new Cloth($("#mine"), 10, 8), house = new Cloth($("#house"), 10, 8);
-mine.eyes = house.eyes = EYES;
+const hero = new Cloth($("#hero"), 10, 8), mine = new Cloth($("#mine"), 10, 8);
+mine.eyes = EYES;
 const patch = new Cloth($("#patch"), 10, 8); patch.set(pocket[0], false);
 const narrowMq = matchMedia("(max-width:760px)");
 const paintHero = a => hero.set(narrowMq.matches ? narrow : wide, a);
@@ -149,14 +149,10 @@ let sure = 0;
 $("#unravel").onclick = async e => { if (!sure) { sure = 1; e.target.textContent = "Sure? Pull again"; return; }
   sure = 0; try { await api("/api/unravel", {}); } catch (x) {} e.target.textContent = "Just a heap of yarn now"; speak("All gone. Every row, every promise. I was warm for a moment."); show(await api("/api/me"), true); };
 
-/* ---------- the builder ---------- */
+/* ---------- sheep ---------- */
 const span = s => s > 86400 ? (s / 86400).toFixed(1) + " days" : s > 3600 ? (s / 3600).toFixed(1) + " hours" : Math.round(s / 60) + " min";
-async function loadHouse() {
-  const h = await api("/api/house"); house.set(h.grid, true);
-  const row = (what, word, cls) => { const li = document.createElement("li"), a = document.createElement("span"), b = document.createElement("span"); a.textContent = what; b.textContent = word; li.className = cls; li.append(a, b); return li; };
-  $("#ledger").replaceChildren(...h.open.map(p => row(p.what, "itches " + p.when, "open")), ...h.closed.slice().reverse().map(p => row(p.what, p.status === "kept" ? "kept" : "broken", p.status)));
-  const k = h.closed.filter(c => c.status === "kept").length; $("#housetally").textContent = `My builder's: ${k} kept, ${h.closed.length - k} broken`;
-  const z = h.sleep, tot = z.asleep + z.awake; $("#sleepline").textContent = `Asleep ${Math.round(100 * z.asleep / tot)}% of my life`;
+async function loadSleep() {
+  const z = await api("/api/sleep"), tot = z.asleep + z.awake; $("#sleepline").textContent = `Asleep ${Math.round(100 * z.asleep / tot)}% of my life`;
   $("#sleepnote").textContent = `Pink is awake, green is asleep, dark is before I was knitted. ${z.naps ? `${z.naps} ${z.naps === 1 ? "nap" : "naps"}, the longest ${span(z.longest)}.` : "No naps yet, I am too excited."} I count my own heartbeats, one a second.`;
   const N = 72, bar = [...Array(N)].map((_, i) => { const a = i / N, b = (i + 1) / N; if (b < z.day_from) return "k";
     const nap = z.day.reduce((s, d) => s + Math.max(0, Math.min(b, d[1]) - Math.max(a, d[0])), 0) * N; return nap > .5 ? "g" : "p"; }).join("");
@@ -171,6 +167,6 @@ $("#heist").onclick = async e => {
     b.textContent = "Frisk me again"; if (!h.env_keys && !h.file_keys) patch.set(pocket[1], true); rasp(); } catch (x) { b.textContent = "It tickled. Try again"; } b.disabled = false;
 };
 new IntersectionObserver(e => $("#stick").classList.toggle("on", !e[0].isIntersecting && scrollY > 300)).observe($("#say"));
-new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); loadHouse().catch(() => { $("#housetally").textContent = "Stuck in the wash. Come back later"; $("#sleepline").textContent = "I lost count of the sheep"; $("#ledger").replaceChildren(); }); } }, {rootMargin: "600px"}).observe($(".house"));
+new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); loadSleep().catch(() => { $("#sleepline").textContent = "I lost count of the sheep"; }); } }, {rootMargin: "600px"}).observe($(".naps"));
 api("/api/me").then(v => show(v, true)).catch(x => { $("#tally").textContent = "Your yarn is in a knot"; speak(x.message, true); });
 }

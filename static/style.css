@@ -27,7 +27,7 @@ section,footer{position:relative;padding:72px var(--gut)}
 .rules .lights,footer .lights{position:absolute;left:0;right:0;top:0}
 .try{background:var(--plum) url(/yarn-k.png)}
 .rules{background:var(--tree) url(/yarn-g.png)}
-.house{background:var(--santa) url(/yarn-r.png)}
+.house,.naps{background:var(--santa) url(/yarn-r.png)}
 .pocket{background:var(--rack) url(/yarn-t.png)}
 footer{background:var(--plum) url(/yarn-k.png)}
 
@@ -79,11 +79,9 @@ p,dd{text-wrap:pretty}.hint,.itches .none{text-wrap:balance}
 .rules dt{font:400 28px/1.1 var(--knit);padding-top:26px;background:url(/zig.png) repeat-x 0 0/30px 18px}.rules dd{margin-top:8px}
 .house{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;align-items:start}
 .house p,.pocket p{margin-top:14px}.house .yarn,.pocket .yarn{margin-top:22px}
-.ledger{margin-top:20px}
-.ledger li,.loot div{display:flex;justify-content:space-between;gap:16px;padding:26px 0 8px;background:url(/zig.png) repeat-x 0 0/30px 18px}
-.ledger li span+span,.loot dd{white-space:nowrap;font-family:var(--knit);font-size:22px;line-height:1.2}
-.ledger .broken span+span{background:var(--acid);padding:0 8px}.ledger .kept span+span{color:var(--tree)}
-#sleep{width:100%;height:auto;margin-top:14px}
+.loot div{display:flex;justify-content:space-between;gap:16px;padding:26px 0 8px;background:url(/zig.png) repeat-x 0 0/30px 18px}
+.loot dd{white-space:nowrap;font-family:var(--knit);font-size:22px;line-height:1.2}
+#sleep{width:100%;height:auto;margin:18px 0 12px}
 .pocket{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;align-items:center}
 .pocket canvas{width:100%;height:auto;max-width:520px;margin:0 auto}
 .loot{margin-top:22px}
@@ -102,8 +100,7 @@ h2,.patch h1,.patch label{font-size:30px}h3{font-size:26px}
 .field{flex-direction:column}.speech{font-size:22px}
 .itches li{grid-template-columns:1fr}.itches .yarn{grid-column:1;grid-row:auto;margin-top:6px}
 .rules dl{grid-template-columns:1fr;gap:18px}
-.house .wear{order:2}.pocket canvas{max-width:280px}
-.ledger li{display:block}.ledger li span{display:block;width:fit-content}.ledger li span+span{margin-top:4px}
+.pocket canvas{max-width:280px}
 .yarn{font-size:23px;padding-left:8px;padding-right:8px}.patch>.yarn{width:100%}.care .row .yarn{width:100%}
 footer{padding-bottom:104px}
 .stick{display:block;position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--regret) url(/yarn-p.png) 0 0/7.5px 6px;border-top:4px dashed var(--plum);color:var(--plum);text-align:center;text-decoration:none;font:400 28px/54px var(--knit);transform:translateY(110%);transition:transform .3s var(--out)}

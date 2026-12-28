@@ -578,8 +578,8 @@ def make_handler(app, hook_secret):
                 sw, _ = self.wearer()
                 return self.out(200, app.view(sw) if sw else {"now": time.time(), "mood": "calm",
                                                               "grid": knit.garment(knit.sweater([], pupils=False)), "open": [], "closed": []})
-            if path == "/api/house":
-                return self.out(200, dict(app.view(app.s.sweater("house", "house", "America/Toronto")), sleep=app.sleep()))
+            if path == "/api/sleep":
+                return self.out(200, app.sleep())
             if path == "/tick":
                 # Only the alarm clock inside the Sprite calls this. From outside it is just a health check.
                 inside = self.client_address[0] in ("127.0.0.1", "::1") and self.headers.get("Host", "").startswith("localhost")

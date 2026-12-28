@@ -18,7 +18,7 @@ A promise is mostly waiting. A normal server spends that time awake and billing.
 | What I need | What does it |
 | --- | --- |
 | To remember | One SQLite file on the Sprite's own disk |
-| To sleep | The Sprite stops when nobody talks to me, and `/api/house` shows the measured share of my life spent asleep |
+| To sleep | The Sprite stops when nobody talks to me, and `/api/sleep` shows the measured share of my life spent asleep |
 | To wake at the right minute | After every Telegram promise I move one automation, `next-itch`, to the next minute I have to itch |
 | To be poked awake by you | The public URL and the Telegram webhook start me again |
 | To talk without holding keys | Two custom API connectors, `groq` and `telegram`. The keys stay at the Sprites gateway |
